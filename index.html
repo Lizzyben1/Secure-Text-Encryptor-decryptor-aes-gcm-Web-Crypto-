@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Secure Text Encryptor / Decryptor</title>
+  <style>
+    :root {
+      --bg: #0f172a;        /* slate-900 */
+      --panel: #111827;     /* gray-900 */
+      --ink: #e5e7eb;       /* gray-200 */
+      --muted: #9ca3af;     /* gray-400 */
+      --accent: #22d3ee;    /* cyan-400 */
+      --accent-2: #a78bfa;  /* violet-400 */
+      --danger: #ef4444;    /* red-500 */
+      --ok: #10b981;        /* emerald-500 */
+      --card: #0b1220;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--ink); background: radial-gradient(1200px 600px at 10% 0%, rgba(34,211,238,.08), transparent 50%),
+                              radial-gradient(1000px 500px at 100% 0%, rgba(167,139,250,.08), transparent 50%),
+                              var(--bg);
+    }
+    header { padding: 28px 22px; text-align: center; }
+    h1 { margin: 0; font-size: clamp(1.3rem, 2.4vw, 1.9rem); letter-spacing: .4px; }
+    .sub { color: var(--muted); font-size: .95rem; margin-top: 6px; }
+
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 980px){ .grid { grid-template-columns: 1fr 1fr; } }
+
+    .card { background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.00)); border: 1px solid rgba(255,255,255,.06); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .card header { padding: 16px 18px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.06); background: linear-gradient(90deg, rgba(34,211,238,.08), rgba(167,139,250,.08)); }
+    .card h2 { margin: 0; font-size: 1.05rem; }
+
+    .body { padding: 16px; }
+    label { display: block; font-size: .9rem; color: var(--muted); margin: 10px 0 6px; }
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%; padding: 12px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.09); background: var(--panel); color: var(--ink);
+      outline: none; transition: border .2s ease;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    textarea[readonly] { opacity: .92; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row > * { flex: 1 1 auto; }
+
+    .btn { border: 1px solid rgba(255,255,255,.15); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); color: var(--ink); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; letter-spacing: .2px; transition: transform .05s ease, box-shadow .2s ease, border .2s ease; }
+    .btn:hover { border-color: rgba(255,255,255,.25); box-shadow: 0 8px 20px rgba(34,211,238,.15); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { border-color: rgba(34,211,238,.6); box-shadow: 0 10px 24px rgba(34,211,238,.2); }
+    .btn.green { border-color: rgba(16,185,129,.6); box-shadow: 0 10px 24px rgba(16,185,129,.15); }
+    .btn.red { border-color: rgba(239,68,68,.6); box-shadow: 0 10px 24px rgba(239,68,68,.15); }
+
+    .note { font-size: .85rem; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+
+    .pill { font-size: .74rem; padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); display: inline-flex; align-items: center; gap: 8px; }
+    .pill .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 3px rgba(16,185,129,.16); }
+
+    .muted { color: var(--muted); }
+    .split { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 600px){ .split { grid-template-columns: 1fr 1fr; } }
+
+    .error { color: #fecaca; background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.25); padding: 8px 10px; border-radius: 10px; display: none; }
+    .success { color: #bbf7d0; background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.25); padding: 8px 10px; border-radius: 10px; display: none; }
+
+    .badge { font-size: .72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); margin-left: 8px; }
+    footer { max-width: 1100px; margin: 18px auto 40px; padding: 0 16px; color: var(--muted); font-size: .9rem; }
+    code { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.09); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Secure Text Encryptor / Decryptor <span class="badge">AES‑256‑GCM</span></h1>
+    <div class="sub">Runs entirely in your browser via the Web Crypto API. Nothing leaves this page.</div>
+  </header>
+
+  <div class="wrap grid">
+
+    <!-- Encrypt Panel -->
+    <section class="card" id="encCard">
+      <header>
+        <h2>Encrypt</h2>
+      </header>
+      <div class="body">
+        <label for="plain">Plaintext</label>
+        <textarea id="plain" placeholder="Type or paste text to encrypt..."></textarea>
+
+        <div class="split">
+          <div>
+            <label for="keyB64">Key (base64, 256‑bit)</label>
+            <div class="row">
+              <input id="keyB64" type="text" placeholder="Click ‘Generate key’ or paste your own…" />
+              <button class="btn" id="genKeyBtn" type="button">Generate key</button>
+            </div>
+            <div class="note">Save this somewhere safe. Anyone with this key can decrypt.</div>
+          </div>
+
+          <div>
+            <label><input id="usePassphrase" type="checkbox" /> Use passphrase instead</label>
+            <input id="passphrase" type="password" placeholder="Enter strong passphrase…" disabled />
+            <div class="note">Derives a key via PBKDF2‑SHA256 (310k iters). No separate key is shown; your passphrase <em>is</em> the secret.</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="encryptBtn" type="button">Encrypt</button>
+          <button class="btn" id="copyPkgBtn" type="button">Copy package</button>
+          <button class="btn" id="downloadBtn" type="button">Download .enc</button>
+          <button class="btn red" id="clearEnc" type="button">Clear</button>
+        </div>
+
+        <label for="packageOut" style="margin-top:16px">Encrypted package (JSON)</label>
+        <textarea id="packageOut" readonly placeholder="Will appear here after encryption…"></textarea>
+
+        <div class="row" style="margin-top:8px">
+          <div class="pill"><span class="dot"></span> <strong>Authenticated</strong> encryption (GCM): detects tampering.</div>
+        </div>
+
+        <div class="error" id="encError"></div>
+        <div class="success" id="encSuccess"></div>
+      </div>
+    </section>
+
+    <!-- Decrypt Panel -->
+    <section class="card" id="decCard">
+      <header>
+        <h2>Decrypt</h2>
+      </header>
+      <div class="body">
+        <label for="packageIn">Encrypted package (JSON)</label>
+        <textarea id="packageIn" placeholder='Paste the JSON from the left panel (e.g. {"v":1,"alg":"AES-GCM",...})'></textarea>
+
+        <div class="split">
+          <div>
+            <label for="keyB64Dec">Key (base64)</label>
+            <input id="keyB64Dec" type="text" placeholder="Paste the 256‑bit key (if not using passphrase)…" />
+          </div>
+          <div>
+            <label for="passphraseDec">Passphrase (if package used PBKDF2)</label>
+            <input id="passphraseDec" type="password" placeholder="Enter passphrase used for encryption (if applicable)…" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="btn green" id="decryptBtn" type="button">Decrypt</button>
+          <button class="btn" id="copyPlainBtn" type="button">Copy plaintext</button>
+          <button class="btn red" id="clearDec" type="button">Clear</button>
+        </div>
+
+        <label for="plainOut" style="margin-top:16px">Plaintext</label>
+        <textarea id="plainOut" readonly placeholder="Decrypted text will appear here…"></textarea>
+
+        <div class="error" id="decError"></div>
+        <div class="success" id="decSuccess"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <p><strong>How it works:</strong> AES‑256‑GCM with a fresh 96‑bit IV each time. Optional PBKDF2‑SHA256 (310,000 iterations) key derivation when you choose a passphrase. The encrypted <em>package</em> includes the algorithm, IV, ciphertext, and (if used) PBKDF2 parameters (salt & iterations) so you can decrypt later with the right secret.</p>
+    <p><strong>Security tips:</strong> Keep the key/passphrase secret and separate from the package. For one‑time sharing, generate a new key per message. Treat anything copied to your clipboard accordingly.</p>
+  </footer>
+
+  <script>
+    // ---------- Utilities ----------
+    const te = new TextEncoder();
+    const td = new TextDecoder();
+
+    function ab2b64(buf){
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      const chunk = 0x8000;
+      for(let i=0;i<bytes.length;i+=chunk){ bin += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk)); }
+      return btoa(bin);
+    }
+    function b642ab(b64){
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for(let i=0;i<len;i++){ bytes[i] = bin.charCodeAt(i); }
+      return bytes.buffer;
+    }
+    const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+    async function generateAesKey(){
+      const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt','decrypt']);
+      const raw = await crypto.subtle.exportKey('raw', key);
+      return { key, raw, b64: ab2b64(raw) };
+    }
+    async function importAesKeyB64(b64){
+      const raw = b642ab(b64.trim());
+      if(new Uint8Array(raw).length !== 32) throw new Error('Key must be 32 bytes (256‑bit).');
+      const key = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt','decrypt']);
+      return key;
+    }
+
+    async function deriveKeyFromPassphrase(pass, salt, iterations=310000){
+      const keyMaterial = await crypto.subtle.importKey('raw', te.encode(pass), { name: 'PBKDF2' }, false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, keyMaterial, { name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt']);
+      return key;
+    }
+
+    function setMsg(el, msg){ el.textContent = msg; el.style.display = 'block'; }
+    function clearMsg(el){ el.textContent = ''; el.style.display = 'none'; }
+    async function copy(id){
+      const el = document.getElementById(id);
+      const val = el.value || el.textContent || '';
+      await navigator.clipboard.writeText(val);
+    }
+
+    // ---------- Encrypt ----------
+    const plain = document.getElementById('plain');
+    const keyB64 = document.getElementById('keyB64');
+    const genKeyBtn = document.getElementById('genKeyBtn');
+    const encryptBtn = document.getElementById('encryptBtn');
+    const packageOut = document.getElementById('packageOut');
+    const usePassphrase = document.getElementById('usePassphrase');
+    const passphrase = document.getElementById('passphrase');
+    const encErr = document.getElementById('encError');
+    const encOk = document.getElementById('encSuccess');
+    const copyPkgBtn = document.getElementById('copyPkgBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const clearEnc = document.getElementById('clearEnc');
+
+    usePassphrase.addEventListener('change', () => {
+      const using = usePassphrase.checked;
+      passphrase.disabled = !using;
+      keyB64.disabled = using;
+      if(using){ keyB64.value = ''; }
+      clearMsg(encErr); clearMsg(encOk);
+    });
+
+    genKeyBtn.addEventListener('click', async () => {
+      try {
+        clearMsg(encErr); clearMsg(encOk);
+        const { b64 } = await generateAesKey();
+        keyB64.value = b64;
+        setMsg(encOk, 'Generated a fresh 256‑bit key.');
+      } catch(err){ setMsg(encErr, err.message || String(err)); }
+    });
+
+    encryptBtn.addEventListener('click', async () => {
+      clearMsg(encErr); clearMsg(encOk);
+      try {
+        const text = plain.value ?? '';
+        if(!text){ throw new Error('Please enter plaintext to encrypt.'); }
+
+        let key;
+        let pkg = { v: 1, alg: 'AES-GCM' };
+        const iv = rand(12);
+
+        if(usePassphrase.checked){
+          const secret = passphrase.value || '';
+          if(secret.length < 8){ throw new Error('Passphrase must be at least 8 characters.'); }
+          const salt = rand(16);
+          key = await deriveKeyFromPassphrase(secret, salt);
+          pkg.kdf = { name: 'PBKDF2', hash: 'SHA-256', iterations: 310000, salt: ab2b64(salt) };
+        } else {
+          let k = keyB64.value.trim();
+          if(!k){
+            const { b64 } = await generateAesKey();
+            k = b64; keyB64.value = k;
+          }
+          key = await importAesKeyB64(k);
+        }
+
+        const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(text));
+        pkg.iv = ab2b64(iv);
+        pkg.ct = ab2b64(ctBuf);
+
+        const json = JSON.stringify(pkg);
+        packageOut.value = json;
+        setMsg(encOk, 'Encrypted successfully. Save the package JSON and the key/passphrase.');
+      } catch(err){ setMsg(encErr, err.message || String(err)); }
+    });
+
+    copyPkgBtn.addEventListener('click', () => copy('packageOut'));
+
+    downloadBtn.addEventListener('click', () => {
+      try {
+        const data = packageOut.value.trim();
+        if(!data) throw new Error('Nothing to download.');
+        const blob = new Blob([data], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'encrypted-package.enc.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch(err){ setMsg(encErr, err.message || String(err)); }
+    });
+
+    clearEnc.addEventListener('click', () => {
+      plain.value = '';
+      keyB64.value = '';
+      passphrase.value = '';
+      packageOut.value = '';
+      usePassphrase.checked = false;
+      passphrase.disabled = true;
+      keyB64.disabled = false;
+      clearMsg(encErr); clearMsg(encOk);
+    });
+
+    // ---------- Decrypt ----------
+    const packageIn = document.getElementById('packageIn');
+    const keyB64Dec = document.getElementById('keyB64Dec');
+    const passphraseDec = document.getElementById('passphraseDec');
+    const decryptBtn = document.getElementById('decryptBtn');
+    const plainOut = document.getElementById('plainOut');
+    const decErr = document.getElementById('decError');
+    const decOk = document.getElementById('decSuccess');
+    const copyPlainBtn = document.getElementById('copyPlainBtn');
+    const clearDec = document.getElementById('clearDec');
+
+    decryptBtn.addEventListener('click', async () => {
+      clearMsg(decErr); clearMsg(decOk);
+      try {
+        const raw = packageIn.value.trim();
+        if(!raw){ throw new Error('Please paste an encrypted package (JSON).'); }
+        let pkg;
+        try { pkg = JSON.parse(raw); }
+        catch(_) { throw new Error('Package must be JSON (paste exactly what you encrypted).'); }
+
+        if(pkg.v !== 1 || pkg.alg !== 'AES-GCM') throw new Error('Unsupported package format.');
+        if(!pkg.iv || !pkg.ct) throw new Error('Package missing iv/ct fields.');
+        const iv = new Uint8Array(b642ab(pkg.iv));
+        const ct = b642ab(pkg.ct);
+
+        let key;
+        if(pkg.kdf && pkg.kdf.name === 'PBKDF2'){
+          const salt = new Uint8Array(b642ab(pkg.kdf.salt));
+          const iters = Number(pkg.kdf.iterations || 310000);
+          const pass = passphraseDec.value || '';
+          if(!pass) throw new Error('This package was passphrase‑based. Enter the passphrase.');
+          key = await deriveKeyFromPassphrase(pass, salt, iters);
+        } else {
+          const k = (keyB64Dec.value || '').trim();
+          if(!k) throw new Error('Paste the 256‑bit key for this package.');
+          key = await importAesKeyB64(k);
+        }
+
+        const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+        plainOut.value = td.decode(ptBuf);
+        setMsg(decOk, 'Decryption successful.');
+      } catch(err){
+        const msg = (err && err.message) ? err.message : String(err);
+        if(/OperationError|decrypt/.test(msg)){
+          setMsg(decErr, 'Decryption failed. Wrong key/passphrase or the package was tampered with.');
+        } else {
+          setMsg(decErr, msg);
+        }
+      }
+    });
+
+    copyPlainBtn.addEventListener('click', () => copy('plainOut'));
+
+    clearDec.addEventListener('click', () => {
+      packageIn.value = '';
+      keyB64Dec.value = '';
+      passphraseDec.value = '';
+      plainOut.value = '';
+      clearMsg(decErr); clearMsg(decOk);
+    });
+  </script>
+</body>
+</html>
